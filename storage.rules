@@ -2,9 +2,15 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /chat-media/{chatId}/{fileName} {
-      allow read, write: if request.auth != null
-        && request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.members
+      function isChatMember() {
+        return request.auth != null
+          && request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.members;
+      }
+      allow read: if isChatMember();
+      allow create, update: if isChatMember()
+        && request.resource != null
         && request.resource.size < 20 * 1024 * 1024;
+      allow delete: if false;
     }
   }
 }
